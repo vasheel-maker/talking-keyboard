@@ -11,3 +11,8 @@ A full-screen letter keyboard that speaks. Each letter is said aloud when tapped
 Works offline after the first visit. Speech uses the device's built-in text-to-speech voice.
 
 Settings: press and hold the gear for one second (voice, speed, pitch, lowercase letters, vibration).
+
+## Android app (no browser needed)
+Download on the phone: https://github.com/vasheel-maker/talking-keyboard/releases/download/android-latest/TalkingKeyboard.apk
+
+Open the downloaded file and allow "Install unknown apps" for Chrome or Files when asked. The app is built automatically by GitHub Actions from the `android/` folder.

@@ -80,7 +80,7 @@ input[type=checkbox]{width:28px;height:28px;accent-color:#0a5cff}
 
 <div class="ov show" id="start"><div class="w">
   <button id="go">Tap to start</button>
-  <p>Turns on the voice and goes full screen. Press and hold the gear for 1 second to open settings, so it is not opened by accident.</p>
+  <p>Type a word, then press the long blue space bar to hear it. Turns on the voice and goes full screen. Press and hold the gear for 1 second to open settings, so it is not opened by accident.</p>
 </div></div>
 
 <div class="ov" id="help"><div class="card" role="alertdialog" aria-labelledby="hh">
@@ -123,10 +123,10 @@ const rows=[
  ['ASDFGHJKL','bgyoooygb',2],
  ['ZXCVBNM','bgyoygb',4]
 ];
-const def={voice:'',rate:0.85,pitch:1,oLet:true,oWord:true,oLow:false,oVib:true};
+const def={voice:'',rate:0.85,pitch:1,oLet:false,oWord:true,oLow:false,oVib:true};
 let S={...def};
-try{S={...def,...JSON.parse(localStorage.getItem('tkb')||'{}')}}catch(e){}
-const save=()=>{try{localStorage.setItem('tkb',JSON.stringify(S))}catch(e){}};
+try{S={...def,...JSON.parse(localStorage.getItem('tkb2')||'{}')}}catch(e){}
+const save=()=>{try{localStorage.setItem('tkb2',JSON.stringify(S))}catch(e){}};
 let text='';
 
 /* build letter keys */

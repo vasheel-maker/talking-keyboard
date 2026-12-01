@@ -264,6 +264,7 @@ const vc=()=>{$('vcount').textContent=synth?(voices.length+' voice(s) found on t
 $('test').addEventListener('click',vc);
 $('gear').addEventListener('pointerup',vc);vc();
 paintCase();render();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 }
 </script>

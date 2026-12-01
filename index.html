@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Talking Keyboard</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#33ccff">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Talk">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/*
+VOICE: calm, predictable, high-contrast — a communication aid, not a toy.
+IDEA: the child's existing letter board, copied exactly, now with a voice.
+PICTURE: the keyboard itself fills the whole screen.
+COLOUR and TYPE: white ground, the original blue/green/yellow/orange bands; Roboto bold letters.
+LAYOUT: one 20-column grid, staggered rows like the original; nothing scrolls.
+*/
+:root{color-scheme:light;--bg:#fff;--ink:#111;--blue:#33ccff;--green:#66ff99;--yellow:#ffff88;--orange:#ffb84d;--yes:#00e600;--no:#ff4d4d;--bar:#ffff7f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font-family:Roboto,system-ui,Arial,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation;overscroll-behavior:none}
+#app{height:100dvh;width:100vw;padding:max(1.2vh,env(safe-area-inset-top)) max(1.5vw,env(safe-area-inset-right)) max(1.2vh,env(safe-area-inset-bottom)) max(1.5vw,env(safe-area-inset-left));display:grid;grid-template-columns:repeat(20,minmax(0,1fr));grid-template-rows:1.1fr 1fr 1fr 1fr 1fr .95fr;gap:1.2vh .5vw}
+button{font:inherit;color:inherit;border:0;padding:0;cursor:pointer}
+.k{border:2px solid #111;border-radius:clamp(8px,1.4vh,16px);font-weight:700;font-size:min(9vh,5.2vw);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 rgba(0,0,0,.25);transition:transform .08s,filter .08s}
+.k.on,.k:active{transform:translateY(2px) scale(.96);filter:brightness(.82);box-shadow:none}
+.k:focus-visible,.ic:focus-visible{outline:4px solid #0a5cff;outline-offset:2px}
+.b{background:var(--blue)}.g{background:var(--green)}.y{background:var(--yellow)}.o{background:var(--orange)}
+#yes{background:var(--yes);grid-column:6/10}#no{background:var(--no);grid-column:12/16}
+#yes,#no{font-size:min(8vh,4.6vw)}
+#bar{grid-column:3/19;background:var(--bar);display:flex;align-items:center;overflow:hidden;padding:0 2vw;border-radius:6px}
+#txt{white-space:nowrap;font-weight:700;font-size:min(8vh,4.4vw);letter-spacing:.04em;margin:auto;max-width:100%;overflow:hidden;direction:rtl;text-overflow:clip}
+#txt span{direction:ltr;unicode-bidi:plaintext}
+#txt:empty::before{content:"\200b"}
+.ic{background:none;display:flex;align-items:center;justify-content:center}
+.ic svg{height:88%;max-width:100%}
+#clr{grid-column:1/3}#bk{grid-column:19/21}
+#gear{grid-column:1/3;grid-row:6}#say{grid-column:19/21;grid-row:6}
+#gear svg{height:62%}
+#sp{grid-column:6/16;grid-row:6;background:var(--blue)}
+.hold{position:absolute;inset:0;border-radius:12px;background:conic-gradient(#0a5cff var(--p,0%),transparent 0);opacity:.35;pointer-events:none}
+#gear{position:relative}
+/* overlays */
+.ov{position:fixed;inset:0;background:rgba(255,255,255,.97);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+.ov.show{display:flex}
+#start button{font-size:clamp(22px,5vh,40px);font-weight:700;background:var(--yes);border:3px solid #111;border-radius:20px;padding:3vh 6vw}
+#start p{font-size:16px;color:#444;text-align:center;max-width:40em}
+#start .w{display:flex;flex-direction:column;align-items:center;gap:20px}
+.ov .card{background:#fff;border:2px solid #111;border-radius:16px;width:min(720px,100%);max-height:94dvh;overflow:auto;padding:20px 24px;font-size:16px}
+.ov h2{margin:0 0 12px;font-size:24px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:8px 16px;align-items:center;padding:8px 0;border-bottom:1px solid #eee}
+.row label{font-weight:500}
+select,input[type=range]{width:100%;font:inherit;font-size:16px;min-height:44px}
+select{border:1px solid #888;border-radius:8px;padding:0 8px;background:#fff}
+input[type=checkbox]{width:28px;height:28px;accent-color:#0a5cff}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btns button{min-height:48px;padding:0 20px;border:2px solid #111;border-radius:12px;font-weight:700;background:var(--yellow)}
+.btns .pri{background:var(--blue)}
+.ov ol{padding-left:1.2em;line-height:1.5}.ov li{margin-bottom:10px}code{overflow-wrap:anywhere;background:#f3f3f3;padding:2px 4px;border-radius:4px}
+.note{font-size:13px;color:#555;margin-top:12px}
+@media(orientation:portrait){#app{grid-template-rows:1fr 1fr 1.3fr 1.3fr 1.3fr 1fr}.k{font-size:min(6vh,6.5vw)}#txt{font-size:min(6vh,6vw)}}
+@media(max-width:600px){.row{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.k{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <button class="ic" id="clr" aria-label="Clear all"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#000"/><path d="M32 32L68 68M68 32L32 68" stroke="#fff" stroke-width="13" stroke-linecap="round"/></svg></button>
+  <div id="bar" aria-live="polite"><div id="txt"></div></div>
+  <button class="ic" id="bk" aria-label="Delete last letter"><svg viewBox="0 0 120 80"><path d="M30 4H112a6 6 0 0 1 6 6V70a6 6 0 0 1-6 6H30L2 40Z" fill="#000"/><path d="M56 22L88 54M88 22L56 54" stroke="#fff" stroke-width="11" stroke-linecap="round"/></svg></button>
+  <button class="k" id="yes" style="grid-row:2">Yes</button>
+  <button class="k" id="no" style="grid-row:2">No</button>
+  <button class="k" id="sp" aria-label="Space — say the word"></button>
+  <button class="ic" id="gear" aria-label="Settings (press and hold)"><svg viewBox="0 0 100 100"><rect x="3" y="3" width="94" height="94" rx="16" fill="#fff" stroke="#111" stroke-width="4"/><g transform="translate(50 50)" fill="none" stroke="#111" stroke-width="5"><circle r="11"/><path d="M-4-30h8l2 7 6 3 7-3 6 6-3 7 3 6 7 2v8l-7 2-3 6 3 7-6 6-7-3-6 3-2 7h-8l-2-7-6-3-7 3-6-6 3-7-3-6-7-2v-8l7-2 3-6-3-7 6-6 7 3 6-3z" stroke-linejoin="round"/></g></svg><span class="hold" id="hold"></span></button>
+  <button class="ic" id="say" aria-label="Say everything"><svg viewBox="0 0 100 100"><rect x="3" y="3" width="94" height="94" rx="14" fill="#fff" stroke="#111" stroke-width="4"/><path d="M48 18c14-6 32 2 34 20 1 9-2 14-4 18-2 5 0 12 4 22H50c0-5-1-8-4-8h-6c-4 0-5-3-4-6l1-3-3-1 2-3-2-2c-2-1-1-3 0-4l5-6c-2-11 1-22 9-27z" fill="#000"/><g fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round"><path d="M28 40q-5 10 0 20"/><path d="M20 34q-9 16 0 32"/><path d="M12 28q-13 22 0 44"/></g></svg></button>
+</div>
+
+<div class="ov show" id="start"><div class="w">
+  <button id="go">Tap to start</button>
+  <p>Turns on the voice and goes full screen. Press and hold the gear for 1 second to open settings, so it is not opened by accident.</p>
+</div></div>
+
+<div class="ov" id="help"><div class="card" role="alertdialog" aria-labelledby="hh">
+  <h2 id="hh">No sound yet</h2>
+  <ol>
+    <li><b>Turn the media volume up</b> (the phone's volume button while this screen is open) and check silent mode is off.</li>
+    <li><b>Use Chrome on Android or Safari on iPad/iPhone.</b> Some in-app browsers (Facebook, WhatsApp, etc.) have no voice.</li>
+    <li>If it still has no sound in Chrome: Android: Settings › search <b>"Text-to-speech"</b> › choose <b>Speech Services by Google</b> › tap <b>Play</b>. iPad: Settings › Accessibility › Spoken Content › Voices, and download an English voice.</li>
+  </ol>
+  <div class="btns">
+        <button id="again">Try sound again</button>
+    <button class="pri" id="hx">Close</button>
+  </div>
+</div></div>
+
+<div class="ov" id="set"><div class="card" role="dialog" aria-labelledby="sh">
+  <h2 id="sh">Settings</h2>
+  <div class="row"><label for="voice">Voice</label><select id="voice"></select></div>
+  <div class="row"><label for="rate">Speed</label><input type="range" id="rate" min="0.5" max="1.5" step="0.05"></div>
+  <div class="row"><label for="pitch">Pitch</label><input type="range" id="pitch" min="0.5" max="1.8" step="0.05"></div>
+  <div class="row"><label for="oLet">Say each letter</label><input type="checkbox" id="oLet"></div>
+  <div class="row"><label for="oWord">Say word on space</label><input type="checkbox" id="oWord"></div>
+  <div class="row"><label for="oLow">Lowercase letters</label><input type="checkbox" id="oLow"></div>
+  <div class="row"><label for="oVib">Vibrate on tap</label><input type="checkbox" id="oVib"></div>
+  <div class="btns">
+    <button id="test">Test voice</button>
+    <button id="fs">Full screen</button>
+    <button class="pri" id="close">Done</button>
+  </div>
+  <p class="note" id="vcount"></p>
+  <p class="note">Settings are saved on this device. Voices come from the phone itself; on Android you can add voices under Settings › Text-to-speech.</p>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const app=$('app'),txtEl=$('txt'),synth=window.speechSynthesis;
+const rows=[
+ ['QWERTYUIOP','bgyooooygb',1],
+ ['ASDFGHJKL','bgyoooygb',2],
+ ['ZXCVBNM','bgyoygb',4]
+];
+const def={voice:'',rate:0.85,pitch:1,oLet:true,oWord:true,oLow:false,oVib:true};
+let S={...def};
+try{S={...def,...JSON.parse(localStorage.getItem('tkb')||'{}')}}catch(e){}
+const save=()=>{try{localStorage.setItem('tkb',JSON.stringify(S))}catch(e){}};
+let text='';
+
+/* build letter keys */
+rows.forEach(([letters,cols,start],r)=>{
+  [...letters].forEach((L,i)=>{
+    const b=document.createElement('button');
+    b.className='k L '+cols[i];
+    b.dataset.l=L;
+    b.style.gridRow=r+3;
+    b.style.gridColumn=(start+i*2)+'/span 2';
+    b.textContent=L;
+    app.appendChild(b);
+  });
+});
+const keys=[...document.querySelectorAll('.L')];
+const paintCase=()=>keys.forEach(b=>b.textContent=S.oLow?b.dataset.l.toLowerCase():b.dataset.l);
+
+/* voices */
+let voices=[];
+function loadVoices(){
+  if(!synth)return;
+  voices=synth.getVoices();
+  const sel=$('voice');sel.innerHTML='';
+  const sorted=[...voices].sort((a,b)=>(b.lang.startsWith('en')-a.lang.startsWith('en'))||a.name.localeCompare(b.name));
+  const o0=document.createElement('option');o0.value='';o0.textContent='Phone default';sel.appendChild(o0);
+  sorted.forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name+' ('+v.lang+')';sel.appendChild(o)});
+  sel.value=S.voice;
+}
+if(synth){loadVoices();synth.onvoiceschanged=loadVoices}
+
+let heard=false,timer=0;
+function speak(s,check){
+  if(!synth||!s)return;
+  clearTimeout(timer);
+  const go=()=>{
+    const u=new SpeechSynthesisUtterance(s);
+    const v=voices.find(v=>v.name===S.voice);
+    if(v){u.voice=v;u.lang=v.lang}
+    u.rate=+S.rate;u.pitch=+S.pitch;u.volume=1;
+    u.onstart=()=>{heard=true;hideHelp()};
+    u.onerror=e=>{if(check&&e.error!=='interrupted'&&e.error!=='canceled')showHelp()};
+    try{synth.resume()}catch(e){}
+    synth.speak(u);
+    if(check)setTimeout(()=>{if(!heard)showHelp()},3000);
+  };
+  /* Chrome on Android drops speech queued right after cancel(): wait a moment */
+  if(synth.speaking||synth.pending){synth.cancel();timer=setTimeout(go,70)}else go();
+}
+function showHelp(){$('help').classList.add('show')}
+function hideHelp(){$('help').classList.remove('show')}
+/* single letters are spoken as their names; "A" alone can be read as "uh" */
+const letterName=L=>({A:'ay',I:'eye'}[L]||L);
+const buzz=()=>{if(S.oVib){try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}};
+
+function render(){
+  txtEl.innerHTML='';const s=document.createElement('span');
+  s.textContent=S.oLow?text.toLowerCase():text;txtEl.appendChild(s);
+}
+const lastWord=()=>{const m=text.trimEnd().split(' ');return m[m.length-1]||''};
+
+function flash(b){b.classList.add('on');setTimeout(()=>b.classList.remove('on'),140)}
+
+/* speak on click: on touch screens the browser only allows sound from a completed tap */
+function press(b){
+  const L=b.dataset.l;text+=L;render();flash(b);buzz();
+  if(S.oLet)speak(letterName(L));
+}
+app.addEventListener('click',e=>{
+  const b=e.target.closest('.L');if(b)press(b);
+});
+/* keyboard support (Bluetooth keyboard / desktop testing) */
+document.addEventListener('keydown',e=>{
+  if($('set').classList.contains('show'))return;
+  const k=e.key.toUpperCase();
+  const b=keys.find(x=>x.dataset.l===k);
+  if(b){e.preventDefault();press(b);}
+  else if(e.key===' '){e.preventDefault();$('sp').click()}
+  else if(e.key==='Backspace'){e.preventDefault();$('bk').click()}
+  else if(e.key==='Enter'){e.preventDefault();$('say').click()}
+});
+$('sp').onclick=()=>{
+  buzz();
+  const w=lastWord();
+  if(text&&!text.endsWith(' '))text+=' ';
+  render();
+  if(S.oWord&&w)speak(w.toLowerCase());
+};
+$('bk').onclick=()=>{buzz();text=text.slice(0,-1);render()};
+$('clr').onclick=()=>{buzz();text='';render();synth&&synth.cancel()};
+$('say').onclick=()=>{buzz();speak(text.trim().toLowerCase())};
+$('yes').onclick=()=>{buzz();speak('Yes')};
+$('no').onclick=()=>{buzz();speak('No')};
+
+/* start overlay: unlocks speech (needs a tap) and asks for full screen */
+function goFull(){
+  const el=document.documentElement;
+  try{const p=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);p&&p.catch&&p.catch(()=>{});
+    screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}catch(e){}
+}
+$('go').onclick=()=>{
+  $('start').classList.remove('show');goFull();
+  if(!synth){showHelp();return}
+  loadVoices();
+  speak('Ready',true);
+};
+$('again').onclick=()=>{heard=false;loadVoices();speak('Hello',true)};
+$('hx').onclick=hideHelp;
+
+/* settings: press and hold the gear for 1 second */
+let t0=0,raf=0;
+const hold=$('hold');
+function tick(){const p=Math.min(1,(performance.now()-t0)/1000);hold.style.setProperty('--p',p*100+'%');
+  if(p>=1){stopHold();openSet()}else raf=requestAnimationFrame(tick)}
+function stopHold(){cancelAnimationFrame(raf);t0=0;hold.style.setProperty('--p','0%')}
+$('gear').addEventListener('pointerdown',e=>{e.preventDefault();t0=performance.now();raf=requestAnimationFrame(tick)});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>$('gear').addEventListener(ev,stopHold));
+$('gear').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();openSet()}});
+$('gear').addEventListener('contextmenu',e=>e.preventDefault());
+
+function openSet(){
+  loadVoices();
+  $('rate').value=S.rate;$('pitch').value=S.pitch;
+  ['oLet','oWord','oLow','oVib'].forEach(k=>$(k).checked=S[k]);
+  $('set').classList.add('show');
+}
+$('voice').onchange=e=>{S.voice=e.target.value;save()};
+$('rate').oninput=e=>{S.rate=+e.target.value;save()};
+$('pitch').oninput=e=>{S.pitch=+e.target.value;save()};
+['oLet','oWord','oLow','oVib'].forEach(k=>$(k).onchange=e=>{S[k]=e.target.checked;save();paintCase();render()});
+$('test').onclick=()=>speak('Hello. I can talk.');
+$('fs').onclick=goFull;
+$('close').onclick=()=>$('set').classList.remove('show');
+
+const vc=()=>{$('vcount').textContent=synth?(voices.length+' voice(s) found on this phone'):'No speech support in this browser'};
+$('test').addEventListener('click',vc);
+$('gear').addEventListener('pointerup',vc);vc();
+paintCase();render();
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+}
+</script>
+</body>
+</html>
